@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberLens — AI-Powered Security Investigation Platform</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cyber: {
+              50: '#ecfeff',
+              100: '#cffafe',
+              200: '#a5f3fc',
+              300: '#67e8f9',
+              400: '#22d3ee',
+              500: '#06b6d4',
+              600: '#0891b2',
+              700: '#0e7490',
+              800: '#155e75',
+              900: '#164e63',
+              dark: '#070b14',
+              card: '#0d1322',
+              border: '#1e293b',
+              glow: 'rgba(6, 182, 212, 0.15)'
+            }
+          },
+          animation: {
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'glow-pulse': 'glow 3s ease-in-out infinite alternate',
+            'scanline': 'scanline 6s linear infinite',
+            'float': 'float 6s ease-in-out infinite',
+          },
+          keyframes: {
+            glow: {
+              '0%': { boxShadow: '0 0 15px rgba(6,182,212,0.2)' },
+              '100%': { boxShadow: '0 0 35px rgba(6,182,212,0.5), 0 0 10px rgba(99,102,241,0.3)' }
+            },
+            scanline: {
+              '0%': { transform: 'translateY(-100%)' },
+              '100%': { transform: 'translateY(1000%)' }
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-8px)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom cyber styling */
+    body {
+      background-color: #070b14;
+      color: #e2e8f0;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.12) 0%, transparent 60%),
+        radial-gradient(circle at 100% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+        linear-gradient(to bottom, #070b14, #0b1120);
+      background-attachment: fixed;
+    }
+
+    .glass-panel {
+      background: rgba(13, 19, 34, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-panel-glow {
+      background: rgba(13, 19, 34, 0.85);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      box-shadow: 0 10px 30px -10px rgba(6, 182, 212, 0.15);
+    }
+
+    .glass-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .cyber-grid {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #ffffff 0%, #67e8f9 50%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .danger-gradient-text {
+      background: linear-gradient(135deg, #f87171 0%, #ef4444 50%, #f43f5e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #0891b2;
+    }
+
+    /* Attack Path Nodes Connection line */
+    .node-connector {
+      position: relative;
+    }
+    .node-connector::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: -24px;
+      width: 24px;
+      height: 2px;
+      background: linear-gradient(90deg, #06b6d4, rgba(6, 182, 212, 0.3));
+      z-index: 0;
+    }
+    @media (max-width: 1024px) {
+      .node-connector::after {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased text-slate-200 selection:bg-cyan-500/30 selection:text-cyan-200 min-h-screen flex flex-col justify-between">
+
+  <!-- ========================================================================= -->
+  <!-- 1. TOP NAVIGATION -->
+  <!-- ========================================================================= -->
+  <header class="sticky top-0 z-50 glass-panel border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-indigo-600 p-[1px] shadow-lg shadow-cyan-500/20 group-hover:shadow-cyan-500/40 transition-all">
+          <div class="w-full h-full bg-[#070b14] rounded-xl flex items-center justify-center">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-cyan-400 group-hover:scale-110 transition-transform"></i>
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-xl font-bold tracking-tight text-white flex items-center gap-1.5">
+            Cyber<span class="text-cyan-400">Lens</span>
+            <span class="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-cyan-950/80 text-cyan-400 border border-cyan-700/50">AI 2.0</span>
+          </span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+        <a href="#scanner" class="hover:text-cyan-400 transition-colors flex items-center gap-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400"></i> Live Scanner
+        </a>
+        <a href="#narrative" class="hover:text-cyan-400 transition-colors">The Narrative</a>
+        <a href="#attackpath" class="hover:text-cyan-400 transition-colors flex items-center gap-1.5 text-cyan-400 font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span> AttackPath
+        </a>
+        <a href="#pipeline" class="hover:text-cyan-400 transition-colors">Agent Pipeline</a>
+        <a href="#proof" class="hover:text-cyan-400 transition-colors">Proof Cases</a>
+        <a href="#dashboard" class="hover:text-cyan-400 transition-colors">SOC Dashboard</a>
+      </nav>
+
+      <!-- CTA Action Buttons -->
+      <div class="flex items-center gap-3">
+        <button onclick="openAuthModal('signin')" class="text-sm font-medium text-slate-300 hover:text-white px-3.5 py-2 rounded-lg hover:bg-slate-800/60 transition-colors">
+          Sign In
+        </button>
+        <button onclick="openAuthModal('signup')" class="text-sm font-semibold bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white px-4 py-2 rounded-lg shadow-md shadow-cyan-500/20 hover:shadow-cyan-500/35 transition-all flex items-center gap-1.5">
+          <span>Sign Up</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Alert Toast for Actions -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="glass-panel-glow text-white px-5 py-3 rounded-xl border border-cyan-500/40 shadow-2xl flex items-center gap-3">
+      <i data-lucide="check-circle-2" class="w-5 h-5 text-cyan-400"></i>
+      <span id="toast-msg" class="text-sm font-medium">Notification message</span>
+    </div>
+  </div>
+
+  <main class="flex-grow">
+    <!-- ========================================================================= -->
+    <!-- 2. HERO SECTION — STORY-DRIVEN FIRST IMPRESSION & LIVE SCANNER -->
+    <!-- ========================================================================= -->
+    <section id="scanner" class="relative pt-12 pb-20 overflow-hidden cyber-grid">
+      <!-- Ambient Glow Blobs -->
+      <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-cyan-600/10 blur-[130px] rounded-full pointer-events-none"></div>
+      <div class="absolute top-1/3 left-1/4 w-[400px] h-[300px] bg-indigo-600/10 blur-[100px] rounded-full pointer-events-none"></div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        
+        <!-- Header Pill Badge -->
+        <div class="flex justify-center mb-6">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/90 border border-cyan-500/30 text-xs font-mono text-cyan-300 shadow-inner">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span>Autonomous Cyber Threat Deconstruction • v3.4 Engine Active</span>
+          </div>
+        </div>
+
+        <!-- Hero Headline & Subheadline -->
+        <div class="text-center max-w-3xl mx-auto mb-10">
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-5 leading-tight">
+            <span class="text-white">Know what's dangerous </span>
+            <br class="hidden sm:inline" />
+            <span class="gradient-text">before you click.</span>
+          </h1>
+          <p class="text-lg text-slate-300 leading-relaxed">
+            An AI-powered security investigation platform that analyzes suspicious links, emails, and files, explains the risk, and reveals the attacker's hidden map.
+          </p>
+        </div>
+
+        <!-- Primary Interactive Input Container -->
+        <div class="max-w-4xl mx-auto glass-panel rounded-2xl p-4 sm:p-6 shadow-2xl border border-slate-700/80 mb-10">
+          
+          <!-- Mode Tabs (URL / Email / File) -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
+            <div class="flex items-center gap-1.5 p-1 bg-slate-950/70 rounded-xl border border-slate-800 text-xs font-medium">
+              <button onclick="setScanMode('url')" id="mode-url" class="px-3.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1.5">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i> Link / URL
+              </button>
+              <button onclick="setScanMode('email')" id="mode-email" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-all flex items-center gap-1.5">
+                <i data-lucide="mail" class="w-3.5 h-3.5"></i> Raw Email / Text
+              </button>
+              <button onclick="setScanMode('file')" id="mode-file" class="px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-all flex items-center gap-1.5">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Upload File
+              </button>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-500 font-mono hidden sm:inline">Try preset:</span>
+              <button onclick="loadPreset('phish')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-900/50 transition-colors">
+                🚨 Banking Phish
+              </button>
+              <button onclick="loadPreset('intern')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-900/50 transition-colors">
+                ⚠️ Fake Job Offer
+              </button>
+              <button onclick="loadPreset('safe')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-900/50 transition-colors">
+                🛡️ Clean Repo
+              </button>
+            </div>
+          </div>
+
+          <!-- Input Fields by Mode -->
+          <div id="url-input-container" class="space-y-3">
+            <div class="relative flex flex-col sm:flex-row items-stretch gap-3">
+              <div class="relative flex-grow">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <i data-lucide="link-2" class="w-5 h-5"></i>
+                </div>
+                <input 
+                  type="text" 
+                  id="target-input"
+                  value="https://secure-verify-account-update.com"
+                  placeholder="Paste suspicious URL (e.g. https://...)" 
+                  class="w-full pl-11 pr-4 py-3.5 bg-slate-950/80 rounded-xl border border-slate-700 text-white placeholder-slate-500 font-mono text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+                />
+              </div>
+              <button 
+                id="investigate-btn"
+                onclick="runInvestigation()" 
+                class="px-7 py-3.5 bg-gradient-to-r from-cyan-500 via-cyan-400 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all flex items-center justify-center gap-2 text-sm tracking-wide active:scale-95"
+              >
+                <i data-lucide="scan" class="w-4 h-4"></i>
+                <span>Investigate</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="email-input-container" class="hidden space-y-3">
+            <textarea 
+              id="email-input"
+              rows="3"
+              placeholder="Paste raw email headers, message body, or SMS text to perform semantic NLP intent analysis..."
+              class="w-full p-3.5 bg-slate-950/80 rounded-xl border border-slate-700 text-white placeholder-slate-500 font-mono text-xs focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all"
+            >From: hr-desk@global-tech-careers.cc&#10;Subject: Action Required: Confirm Student Internship Stipend Credentials&#10;Please login to verify your Direct Deposit at http://verify-intern-portal.net immediately.</textarea>
+            <div class="flex justify-end">
+              <button onclick="runInvestigation()" class="px-7 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-sm flex items-center gap-2">
+                <i data-lucide="scan" class="w-4 h-4"></i> Investigate Email
+              </button>
+            </div>
+          </div>
+
+          <div id="file-input-container" class="hidden space-y-3">
+            <div onclick="triggerFileUpload()" class="border-2 border-dashed border-slate-700 hover:border-cyan-500/60 rounded-xl p-6 text-center cursor-pointer bg-slate-950/40 hover:bg-slate-900/50 transition-all">
+              <i data-lucide="file-code" class="w-8 h-8 text-cyan-400 mx-auto mb-2"></i>
+              <p class="text-sm font-medium text-slate-200">Drop suspicious invoice, PDF, executable, or macro file here</p>
+              <p class="text-xs text-slate-500 mt-1">Simulated sandbox environment • Max 50MB (PDF, DOCX, ZIP, EXE)</p>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="runInvestigation()" class="px-7 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-sm flex items-center gap-2">
+                <i data-lucide="scan" class="w-4 h-4"></i> Run Static Disassembly
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE FUNCTIONAL SCANNER WIDGET & VERDICT OUTPUT -->
+        <div id="scanner-widget" class="max-w-4xl mx-auto">
+          
+          <!-- Scanning Progress Animation (Hidden by default, shown during scan) -->
+          <div id="scan-progress-box" class="hidden glass-panel-glow rounded-2xl p-6 mb-6">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center animate-spin">
+                  <i data-lucide="loader-2" class="w-4 h-4 text-cyan-400"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-semibold text-white">CyberLens Agentic Swarm Inspecting Target...</h4>
+                  <p id="scan-step-text" class="text-xs text-cyan-300 font-mono">Initializing sandbox environment...</p>
+                </div>
+              </div>
+              <span id="scan-percentage" class="text-sm font-mono text-cyan-400 font-bold">15%</span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+              <div id="scan-bar" class="h-full bg-gradient-to-r from-cyan-500 to-indigo-500 w-[15%] transition-all duration-300"></div>
+            </div>
+
+            <!-- Live Terminal Log -->
+            <div class="mt-4 p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-xs text-slate-400 h-28 overflow-y-auto space-y-1" id="scan-logs">
+              <div class="text-cyan-400">[0.02s] Dissecting DOM and SSL Certificate chain...</div>
+            </div>
+          </div>
+
+          <!-- RESULT CARD (Default displays simulated high-risk verdict) -->
+          <div id="scan-result-card" class="glass-panel rounded-2xl border border-rose-500/30 overflow-hidden shadow-2xl transition-all">
+            <!-- Top Banner -->
+            <div class="bg-gradient-to-r from-rose-950/60 via-slate-900/80 to-slate-900/80 px-6 py-4 border-b border-rose-500/20 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="p-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-400">
+                  <i data-lucide="shield-x" class="w-6 h-6"></i>
+                </span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono font-bold uppercase tracking-wider text-rose-400 bg-rose-950 px-2 py-0.5 rounded border border-rose-800/60">Malicious Phishing Detected</span>
+                    <span class="text-xs text-slate-400 font-mono">ID: CL-89241</span>
+                  </div>
+                  <h3 id="result-target-title" class="text-base font-semibold text-white mt-0.5 font-mono truncate max-w-md">
+                    https://secure-verify-account-update.com
+                  </h3>
+                </div>
+              </div>
+
+              <!-- Risk Score Radial Gauge Badge -->
+              <div class="flex items-center gap-3 bg-slate-950/80 px-4 py-2 rounded-xl border border-rose-500/30">
+                <div class="text-right">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Confidence Score</div>
+                  <div class="text-lg font-bold font-mono text-rose-400">91% High Risk</div>
+                </div>
+                <div class="relative w-12 h-12 flex items-center justify-center">
+                  <svg class="w-12 h-12 transform -rotate-90">
+                    <circle cx="24" cy="24" r="18" stroke="#1e293b" stroke-width="4" fill="transparent"/>
+                    <circle cx="24" cy="24" r="18" stroke="#f43f5e" stroke-width="4" fill="transparent" stroke-dasharray="113.1" stroke-dashoffset="10.1" stroke-linecap="round"/>
+                  </svg>
+                  <span class="absolute text-xs font-mono font-bold text-white">91</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Evidence Signals Grid -->
+            <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Signal 1 -->
+              <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition-colors">
+                <div class="flex items-center gap-2 text-rose-400 text-xs font-semibold mb-2">
+                  <i data-lucide="fingerprint" class="w-4 h-4"></i>
+                  <span>Homoglyph Impersonation</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Punycode deception mimicking verified banking authentication endpoint. Domain registered 18 hours ago.
+                </p>
+                <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                  <span>ASN: AS-20473</span>
+                  <span class="text-rose-400">Severity: 9.2/10</span>
+                </div>
+              </div>
+
+              <!-- Signal 2 -->
+              <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition-colors">
+                <div class="flex items-center gap-2 text-amber-400 text-xs font-semibold mb-2">
+                  <i data-lucide="message-square-warning" class="w-4 h-4"></i>
+                  <span>Urgency Trap Syntax</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Language Agent detected coercive urgency prompts ("Account Terminated in 60 Minutes") designed to bypass rationale.
+                </p>
+                <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                  <span>NLP Model: v4</span>
+                  <span class="text-amber-400">Confidence: 94%</span>
+                </div>
+              </div>
+
+              <!-- Signal 3 -->
+              <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition-colors">
+                <div class="flex items-center gap-2 text-cyan-400 text-xs font-semibold mb-2">
+                  <i data-lucide="git-fork" class="w-4 h-4"></i>
+                  <span>Multi-Hop Harvest Script</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Headless sandbox executed disguised JS payload redirecting to unauthorized credential-exfiltration webhook.
+                </p>
+                <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                  <span>Payload: Obfuscated</span>
+                  <span class="text-cyan-400">Action: Intercepted</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Action Footer -->
+            <div class="bg-slate-950/80 px-6 py-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                <span>Action Recommended: <strong>Strict DNS Block & Session Termination</strong></span>
+              </div>
+
+              <a 
+                href="#attackpath" 
+                onclick="highlightAttackPath()"
+                class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-xs tracking-wide flex items-center gap-2 shadow-md shadow-cyan-500/20 hover:shadow-cyan-500/40 transition-all group"
+              >
+                <span>Explore AttackPath Kill Chain</span>
+                <i data-lucide="compass" class="w-4 h-4 group-hover:rotate-45 transition-transform"></i>
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- 3. ACT I: THE NARRATIVE (THE INVISIBLE THREAT) -->
+    <!-- ========================================================================= -->
+    <section id="narrative" class="py-20 border-t border-slate-800/60 relative">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <div class="text-cyan-400 font-mono text-xs uppercase tracking-widest mb-2 font-semibold">Act I • The Incident Story</div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            "It started with an urgent email..."
+          </h2>
+          <p class="text-slate-400 mt-3 text-sm sm:text-base">
+            Modern social engineering doesn't look like spam anymore. It looks like your university payroll, your boss's calendar invite, or an offer letter.
+          </p>
+        </div>
+
+        <!-- 3-Step Interactive Scenario Slider / Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- Step 1: The Trap -->
+          <div class="glass-panel rounded-2xl p-6 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <span class="text-xs font-mono px-2.5 py-1 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold">1. The Trap</span>
+                <i data-lucide="mail-warning" class="w-5 h-5 text-rose-400"></i>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-2">The Believable Hook</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                A student receives an email titled <em>"Fall Internship Stipend Discrepancy — Action Needed within 2 hours"</em> with verified logos, authentic signatures, and zero spelling errors.
+              </p>
+              
+              <!-- Mock Trap Email UI -->
+              <div class="p-3 bg-slate-950 rounded-xl border border-slate-800/80 font-mono text-[11px] space-y-1.5 text-slate-400">
+                <div class="flex justify-between border-b border-slate-800 pb-1">
+                  <span>From: <strong class="text-slate-300">payroll-support@university-portal.me</strong></span>
+                  <span class="text-rose-400 text-[10px]">🚨 Spoofed</span>
+                </div>
+                <div class="text-slate-300 font-sans text-xs pt-1">
+                  "Your $4,200 research grant stipend has an address mismatch. Re-authenticate via the secure university SSO link below."
+                </div>
+              </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-800/80 text-xs text-slate-500">
+              ⚡ <strong>Adversary Technique:</strong> Pretexting & Authority Bias
+            </div>
+          </div>
+
+          <!-- Step 2: The Confusion -->
+          <div class="glass-panel rounded-2xl p-6 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <span class="text-xs font-mono px-2.5 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold">2. The Confusion</span>
+                <i data-lucide="help-circle" class="w-5 h-5 text-amber-400"></i>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-2">"Does this look fake or real?"</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                Legacy spam filters let it pass because the domain has valid SPF/DKIM and no virus signatures. The user is paralyzed by doubt: click and risk compromise, or ignore and lose their paycheck?
+              </p>
+
+              <!-- Mock Confusion Comparison -->
+              <div class="p-3 bg-slate-950 rounded-xl border border-slate-800/80 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">Standard Antivirus:</span>
+                  <span class="text-emerald-400 font-mono font-semibold">✓ "No malware detected"</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">Domain Age:</span>
+                  <span class="text-amber-400 font-mono font-semibold">Created 14 hrs ago</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">Victim Certainty:</span>
+                  <span class="text-rose-400 font-mono font-semibold">50% Blind Guess</span>
+                </div>
+              </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-800/80 text-xs text-slate-500">
+              ⚡ <strong>The Blindspot:</strong> Zero signature match for novel threats
+            </div>
+          </div>
+
+          <!-- Step 3: The Lens -->
+          <div class="glass-panel-glow rounded-2xl p-6 border border-cyan-500/40 transition-all flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-36 h-36 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <span class="text-xs font-mono px-2.5 py-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold">3. The Lens Dissection</span>
+                <i data-lucide="eye" class="w-5 h-5 text-cyan-400"></i>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-2">Instant Threat Clarity</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                CyberLens analyzes the underlying intention before the browser renders the page. It maps the spoofed SSO clone, flags the credential harvest endpoints, and shows the full attack chain.
+              </p>
+
+              <!-- Mock Lens Victory -->
+              <div class="p-3 bg-cyan-950/40 rounded-xl border border-cyan-800/60 font-mono text-[11px] text-cyan-300 space-y-1">
+                <div class="text-emerald-400 font-bold">✓ Threat Intercepted at Pre-Click</div>
+                <div class="text-slate-400">Attacker IP: 185.220.101.5 (Tor Exit Node)</div>
+                <div class="text-cyan-400">Telemetry: Harvest form quarantined</div>
+              </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-cyan-900/60 text-xs text-cyan-400 font-medium">
+              🛡️ <strong>Outcome:</strong> 100% credential theft prevention
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- 4. ACT II: THE DIFFERENTIATOR — INTERACTIVE ATTACKPATH EXPLORER -->
+    <!-- ========================================================================= -->
+    <section id="attackpath" class="py-20 bg-slate-950/60 border-t border-slate-800/80 relative">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-3xl mx-auto mb-14">
+          <div class="text-cyan-400 font-mono text-xs uppercase tracking-widest mb-2 font-semibold">Act II • Interactive Kill-Chain Visualizer</div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            "Most tools give you a verdict. <br class="hidden sm:inline" />
+            <span class="gradient-text">CyberLens shows you the attack."</span>
+          </h2>
+          <p class="text-slate-400 mt-3 text-sm sm:text-base">
+            Click on any node in the interactive attack flowchart below to inspect what the adversary is attempting at that exact phase and how CyberLens neutralizes it.
+          </p>
+        </div>
+
+        <!-- Flowchart Node Navigation Container -->
+        <div class="glass-panel rounded-2xl p-6 lg:p-8 border border-slate-700/80 shadow-2xl mb-8">
+          
+          <div class="text-xs font-mono text-slate-400 uppercase tracking-wider mb-4 flex items-center justify-between">
+            <span>Attack Lifecycle Stages (Click any node to inspect):</span>
+            <span class="text-cyan-400 flex items-center gap-1">
+              <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Interactive Tree
+            </span>
+          </div>
+
+          <!-- Flowchart Nodes (5-Step Visual Tree) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 relative">
+            
+            <!-- Node 1 -->
+            <button 
+              id="node-btn-1"
+              onclick="selectAttackNode(1)" 
+              class="attack-node-btn p-4 rounded-xl text-left bg-cyan-500/10 border-2 border-cyan-400 text-white transition-all shadow-lg shadow-cyan-500/20 hover:scale-[1.02]"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-900/80 text-cyan-300 font-bold">STAGE 1</span>
+                <i data-lucide="user-x" class="w-4 h-4 text-cyan-400"></i>
+              </div>
+              <div class="font-bold text-sm text-white">Fake Recruiter</div>
+              <div class="text-[11px] text-slate-400 mt-1">Persona Spoofing</div>
+            </button>
+
+            <!-- Node 2 -->
+            <button 
+              id="node-btn-2"
+              onclick="selectAttackNode(2)" 
+              class="attack-node-btn p-4 rounded-xl text-left bg-slate-900/80 border border-slate-800 hover:border-slate-600 text-slate-300 transition-all hover:scale-[1.02]"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">STAGE 2</span>
+                <i data-lucide="heart-handshake" class="w-4 h-4 text-slate-400"></i>
+              </div>
+              <div class="font-bold text-sm text-white">Trust Building</div>
+              <div class="text-[11px] text-slate-400 mt-1">LinkedIn & Resume Lure</div>
+            </button>
+
+            <!-- Node 3 -->
+            <button 
+              id="node-btn-3"
+              onclick="selectAttackNode(3)" 
+              class="attack-node-btn p-4 rounded-xl text-left bg-slate-900/80 border border-slate-800 hover:border-slate-600 text-slate-300 transition-all hover:scale-[1.02]"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">STAGE 3</span>
+                <i data-lucide="alarm-clock" class="w-4 h-4 text-slate-400"></i>
+              </div>
+              <div class="font-bold text-sm text-white">Urgency Flag</div>
+              <div class="text-[11px] text-slate-400 mt-1">24hr Deadline Pressure</div>
+            </button>
+
+            <!-- Node 4 -->
+            <button 
+              id="node-btn-4"
+              onclick="selectAttackNode(4)" 
+              class="attack-node-btn p-4 rounded-xl text-left bg-slate-900/80 border border-slate-800 hover:border-slate-600 text-slate-300 transition-all hover:scale-[1.02]"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">STAGE 4</span>
+                <i data-lucide="link" class="w-4 h-4 text-slate-400"></i>
+              </div>
+              <div class="font-bold text-sm text-white">Phishing Link</div>
+              <div class="text-[11px] text-slate-400 mt-1">Reverse Proxy Portal</div>
+            </button>
+
+            <!-- Node 5 -->
+            <button 
+              id="node-btn-5"
+              onclick="selectAttackNode(5)" 
+              class="attack-node-btn p-4 rounded-xl text-left bg-slate-900/80 border border-slate-800 hover:border-slate-600 text-slate-300 transition-all hover:scale-[1.02]"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">STAGE 5</span>
+                <i data-lucide="key-round" class="w-4 h-4 text-slate-400"></i>
+              </div>
+              <div class="font-bold text-sm text-white">Credential Theft</div>
+              <div class="text-[11px] text-slate-400 mt-1">Exfiltration & 2FA Hijack</div>
+            </button>
+
+          </div>
+
+          <!-- Dynamic Side Panel / Inspector Container -->
+          <div class="mt-8 pt-8 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Side: Adversary Tactics -->
+            <div class="lg:col-span-6 space-y-4">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                <h4 class="text-sm font-mono font-bold text-rose-400 uppercase tracking-wider">Adversary Tactics & Payload</h4>
+              </div>
+              
+              <div id="node-adversary-box" class="p-5 rounded-xl bg-slate-950/80 border border-rose-900/40 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span id="node-phase-title" class="text-base font-bold text-white">Stage 1: Fake Recruiter Persona</span>
+                  <span id="node-mitre-id" class="text-xs font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">MITRE ATT&CK: T1566.002</span>
+                </div>
+                <p id="node-adversary-desc" class="text-xs text-slate-300 leading-relaxed">
+                  The attacker creates a high-reputation lookalike profile posing as a Senior Talent Partner at a top tech enterprise. They reference legitimate job opening IDs to disarm initial skepticism.
+                </p>
+                <div class="p-3 bg-black/60 rounded-lg border border-slate-800 font-mono text-[11px] text-rose-300" id="node-raw-evidence">
+                  &gt; Raw Header: X-Originating-IP: [194.26.29.11] (Residential Proxy)<br/>
+                  &gt; Display-Name: "Sarah Jenkins &lt;s.jenkins@meta-careers-portal.cc&gt;"
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side: CyberLens Counter-Measure -->
+            <div class="lg:col-span-6 space-y-4">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                <h4 class="text-sm font-mono font-bold text-cyan-400 uppercase tracking-wider">CyberLens Autonomous Defense Action</h4>
+              </div>
+
+              <div id="node-defense-box" class="p-5 rounded-xl bg-cyan-950/20 border border-cyan-500/40 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span id="node-defense-title" class="text-base font-bold text-cyan-300">Identity & Domain Origin Dissection</span>
+                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-cyan-900/60 text-cyan-200 border border-cyan-600">URL & NLP Agent</span>
+                </div>
+                <p id="node-defense-desc" class="text-xs text-slate-300 leading-relaxed">
+                  CyberLens cross-references the sender's cryptographic DKIM signature against official company authoritative records, discovering a typosquatted TLD registered via privacy proxy.
+                </p>
+                <div class="p-3 bg-slate-950 rounded-lg border border-cyan-800/40 font-mono text-[11px] text-cyan-300" id="node-action-evidence">
+                  ✓ Blocked at Ingress • Warning banner injected into mail client<br/>
+                  ✓ Threat Signature propagated across cluster in 420ms
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- 5. ACT III: THE AGENTIC PIPELINE (HOW IT WORKS) -->
+    <!-- ========================================================================= -->
+    <section id="pipeline" class="py-20 border-t border-slate-800/80 relative">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-3xl mx-auto mb-14">
+          <div class="text-cyan-400 font-mono text-xs uppercase tracking-widest mb-2 font-semibold">Act III • Architecture & Multi-Agent Swarm</div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            How CyberLens Thinks in Seconds
+          </h2>
+          <p class="text-slate-400 mt-3 text-sm sm:text-base">
+            Parallel AI agents dissect every layer of the target simultaneously before synthesizing intent through confidence-gated consensus.
+          </p>
+        </div>
+
+        <!-- 4-Stage Horizontal Pipeline Flow -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-10">
+          
+          <div class="glass-panel p-5 rounded-xl border border-slate-800 relative">
+            <div class="text-xs font-mono text-cyan-400 font-bold mb-1">01. INGESTION</div>
+            <h4 class="text-sm font-bold text-white">Target Artifact Input</h4>
+            <p class="text-xs text-slate-400 mt-1">Suspicious URL, raw email headers, or file payload streams in.</p>
+          </div>
+
+          <div class="glass-panel p-5 rounded-xl border border-cyan-500/40 bg-cyan-950/10 relative">
+            <div class="text-xs font-mono text-cyan-400 font-bold mb-1">02. MULTI-AGENT SWARM</div>
+            <h4 class="text-sm font-bold text-white">Parallel AI Decomposition</h4>
+            <p class="text-xs text-slate-400 mt-1">Specialized URL, File, & NLP Agents execute concurrent scans.</p>
+          </div>
+
+          <div class="glass-panel p-5 rounded-xl border border-slate-800 relative">
+            <div class="text-xs font-mono text-indigo-400 font-bold mb-1">03. INTENT REASONING</div>
+            <h4 class="text-sm font-bold text-white">Threat Graph Synthesis</h4>
+            <p class="text-xs text-slate-400 mt-1">Correlates behavioral anomalies against adversary playbook database.</p>
+          </div>
+
+          <div class="glass-panel p-5 rounded-xl border border-slate-800 relative">
+            <div class="text-xs font-mono text-emerald-400 font-bold mb-1">04. GATED MITIGATION</div>
+            <h4 class="text-sm font-bold text-white">Confidence-Gated Action</h4>
+            <p class="text-xs text-slate-400 mt-1">Deterministic blocking or contextual step-by-step user warnings.</p>
+          </div>
+
+        </div>
+
+        <!-- Interactive Agent Switcher & Inspector -->
+        <div class="glass-panel rounded-2xl p-6 lg:p-8 border border-slate-700/80 shadow-2xl">
+          
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <h3 class="text-base font-bold text-white">Inspect Specialized Swarm Agents</h3>
+              <p class="text-xs text-slate-400">Toggle each agent to reveal its scanning heuristics and real-time execution parameters</p>
+            </div>
+
+            <!-- Agent Toggle Buttons -->
+            <div class="flex flex-wrap gap-2">
+              <button onclick="selectAgent('url')" id="agent-tab-url" class="agent-tab-btn px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1.5">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i> URL & Network Agent
+              </button>
+              <button onclick="selectAgent('file')" id="agent-tab-file" class="agent-tab-btn px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 transition-all flex items-center gap-1.5">
+                <i data-lucide="file-code" class="w-3.5 h-3.5"></i> File & Binary Agent
+              </button>
+              <button onclick="selectAgent('nlp')" id="agent-tab-nlp" class="agent-tab-btn px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 transition-all flex items-center gap-1.5">
+                <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Language & Intent Agent
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Agent Content Box -->
+          <div id="agent-details-box" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <div class="lg:col-span-7 space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+                  <i data-lucide="network" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 id="agent-name" class="text-base font-bold text-white">URL & Network Autonomous Agent</h4>
+                  <p id="agent-subtitle" class="text-xs text-slate-400 font-mono">Real-time headless sandbox & DOM trajectory analysis</p>
+                </div>
+              </div>
+
+              <p id="agent-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Spawns ephemeral containerized chromium sessions to trace full redirect chains, detect JavaScript cloaking techniques, analyze SSL certificate chains, and identify zero-day credential harvesters disguised by Cloudflare Turnstile captchas.
+              </p>
+
+              <!-- Capability List -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono pt-2" id="agent-capabilities">
+                <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center gap-2 text-cyan-300">
+                  <i data-lucide="check" class="w-3.5 h-3.5 text-cyan-400"></i> Homoglyph & Punycode Resolver
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center gap-2 text-cyan-300">
+                  <i data-lucide="check" class="w-3.5 h-3.5 text-cyan-400"></i> Multi-Hop Redirect Tracer
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center gap-2 text-cyan-300">
+                  <i data-lucide="check" class="w-3.5 h-3.5 text-cyan-400"></i> ASN & BGP Reputation Scoring
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center gap-2 text-cyan-300">
+                  <i data-lucide="check" class="w-3.5 h-3.5 text-cyan-400"></i> DOM Mutation Quarantine
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Terminal View of Agent Execution -->
+            <div class="lg:col-span-5 bg-slate-950 rounded-xl p-4 border border-slate-800 font-mono text-xs text-slate-300 flex flex-col justify-between">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2 text-[11px] text-slate-500">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> AGENT TELEMETRY</span>
+                <span id="agent-latency">LATENCY: 128ms</span>
+              </div>
+              <div class="space-y-1.5 text-[11px] font-mono text-cyan-300/90 overflow-x-auto" id="agent-raw-log">
+                <p class="text-slate-500">// Executing Autonomous URL Sub-routine</p>
+                <p>&gt; Target: secure-verify-account-update.com</p>
+                <p>&gt; Initial IP: 104.21.49.201 (Cloudflare Edge)</p>
+                <p>&gt; Following JS payload redirect...</p>
+                <p class="text-rose-400">&gt; Final Destination: http://185.220.101.5/auth/login.php</p>
+                <p class="text-emerald-400">&gt; Verdict: High Risk Exfiltration Trap</p>
+              </div>
+              <div class="pt-3 mt-3 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
+                <span>Memory Footprint: 28MB</span>
+                <span class="text-cyan-400 font-bold">ACTIVE</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- 6. ACT IV: REAL-WORLD PROOF & COMPARISON -->
+    <!-- ========================================================================= -->
+    <section id="proof" class="py-20 bg-slate-950/60 border-t border-slate-800/80 relative">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-3xl mx-auto mb-14">
+          <div class="text-cyan-400 font-mono text-xs uppercase tracking-widest mb-2 font-semibold">Act IV • Proof Cases & Benchmark</div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Proven Against Real-World Attacks
+          </h2>
+          <p class="text-slate-400 mt-3 text-sm sm:text-base">
+            See how CyberLens deciphers three of the most rampant, deceptive threat vectors targeting organizations today.
+          </p>
+        </div>
+
+        <!-- 3 Realistic Test Scenarios Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+          
+          <!-- Case 1 -->
+          <div class="glass-panel rounded-2xl p-6 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-mono px-2.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">CASE #1</span>
+                <span class="text-xs font-mono font-bold text-rose-400">96% Threat Match</span>
+              </div>
+              <h3 class="text-base font-bold text-white mb-1">Student Internship Scam</h3>
+              <p class="text-xs text-slate-400 mb-3">Fake University Placement Portal</p>
+              <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                Attacker simulated campus career center with official heraldry, directing applicants to submit SSN and bank info for "equipment deposit reimbursements".
+              </p>
+            </div>
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 font-mono text-[11px] text-slate-400 space-y-1">
+              <div class="flex justify-between">
+                <span>Traditional AV:</span>
+                <span class="text-amber-400">Passed (Clean file)</span>
+              </div>
+              <div class="flex justify-between">
+                <span>CyberLens:</span>
+                <span class="text-rose-400 font-bold">Blocked (SSN Harvest)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Case 2 -->
+          <div class="glass-panel rounded-2xl p-6 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-mono px-2.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">CASE #2</span>
+                <span class="text-xs font-mono font-bold text-rose-400">94% Threat Match</span>
+              </div>
+              <h3 class="text-base font-bold text-white mb-1">Corporate Password Reset</h3>
+              <p class="text-xs text-slate-400 mb-3">OAuth Device Bypass Scheme</p>
+              <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                Spearphishing targeting IT staff with fake Microsoft 365 token renewal, attempting to harvest session cookies without triggering MFA prompts.
+              </p>
+            </div>
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 font-mono text-[11px] text-slate-400 space-y-1">
+              <div class="flex justify-between">
+                <span>Traditional AV:</span>
+                <span class="text-amber-400">Passed (Valid SSL)</span>
+              </div>
+              <div class="flex justify-between">
+                <span>CyberLens:</span>
+                <span class="text-rose-400 font-bold">Blocked (Reverse Proxy)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Case 3 -->
+          <div class="glass-panel rounded-2xl p-6 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-mono px-2.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">CASE #3</span>
+                <span class="text-xs font-mono font-bold text-rose-400">89% Threat Match</span>
+              </div>
+              <h3 class="text-base font-bold text-white mb-1">Suspicious Invoice PDF</h3>
+              <p class="text-xs text-slate-400 mb-3">Zero-Day Embedded JS Stream</p>
+              <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                Vendor invoice containing an obfuscated stream object that exploits PDF reader memory vulnerabilities to download a backdoor payload.
+              </p>
+            </div>
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 font-mono text-[11px] text-slate-400 space-y-1">
+              <div class="flex justify-between">
+                <span>Traditional AV:</span>
+                <span class="text-amber-400">No Signature Match</span>
+              </div>
+              <div class="flex justify-between">
+                <span>CyberLens:</span>
+                <span class="text-rose-400 font-bold">Dissected & Quarantined</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- DIRECT COMPARISON MATRIX TABLE -->
+        <div class="glass-panel rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl">
+          <div class="px-6 py-4 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="layers" class="w-5 h-5 text-cyan-400"></i>
+              Traditional Security Tools vs. CyberLens
+            </h3>
+            <span class="text-xs font-mono text-cyan-400">Feature Breakdown</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-950/60 font-mono uppercase text-slate-400 text-[11px]">
+                <tr>
+                  <th class="py-3 px-6">Capability & Metric</th>
+                  <th class="py-3 px-6 text-slate-400">Traditional AV & Email Filters</th>
+                  <th class="py-3 px-6 text-cyan-300 bg-cyan-950/30">CyberLens AI Platform</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                <tr class="hover:bg-slate-900/30">
+                  <td class="py-4 px-6 font-semibold text-white">Investigation Depth</td>
+                  <td class="py-4 px-6 text-slate-400">Binary Verdict (Safe / Unsafe) with no reasoning</td>
+                  <td class="py-4 px-6 font-medium text-cyan-300 bg-cyan-950/20">Full Explainable AttackPath & Evidence Graph</td>
+                </tr>
+                <tr class="hover:bg-slate-900/30">
+                  <td class="py-4 px-6 font-semibold text-white">Zero-Day Detection</td>
+                  <td class="py-4 px-6 text-slate-400">Fails on new domains with valid SSL and no prior hash</td>
+                  <td class="py-4 px-6 font-medium text-cyan-300 bg-cyan-950/20">Autonomous Behavioral Sandbox & NLP Intent Inference</td>
+                </tr>
+                <tr class="hover:bg-slate-900/30">
+                  <td class="py-4 px-6 font-semibold text-white">Action Model</td>
+                  <td class="py-4 px-6 text-slate-400">Blind Block (High false positives, alert fatigue)</td>
+                  <td class="py-4 px-6 font-medium text-cyan-300 bg-cyan-950/20">Confidence-Gated Mitigation with Contextual Overrides</td>
+                </tr>
+                <tr class="hover:bg-slate-900/30">
+                  <td class="py-4 px-6 font-semibold text-white">Social Engineering Analysis</td>
+                  <td class="py-4 px-6 text-slate-400">Keyword-based static dictionary matching</td>
+                  <td class="py-4 px-6 font-medium text-cyan-300 bg-cyan-950/20">Multi-Agent Cognitive Semantic Coercion Detection</td>
+                </tr>
+                <tr class="hover:bg-slate-900/30">
+                  <td class="py-4 px-6 font-semibold text-white">Response Speed</td>
+                  <td class="py-4 px-6 text-slate-400">Hours for new signature database updates</td>
+                  <td class="py-4 px-6 font-medium text-cyan-300 bg-cyan-950/20">Autonomous Sub-Second Execution (&lt; 1.2s avg)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- 7. ACT V: DASHBOARD PREVIEW -->
+    <!-- ========================================================================= -->
+    <section id="dashboard" class="py-20 border-t border-slate-800/80 relative">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-3xl mx-auto mb-14">
+          <div class="text-cyan-400 font-mono text-xs uppercase tracking-widest mb-2 font-semibold">Act V • Post-Login SOC Experience</div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Live Threat Control Center
+          </h2>
+          <p class="text-slate-400 mt-3 text-sm sm:text-base">
+            Unified threat telemetry, real-time investigation feeds, and instant team quarantine triggers in one intuitive console.
+          </p>
+        </div>
+
+        <!-- DASHBOARD MOCKUP CONTAINER -->
+        <div class="glass-panel rounded-2xl border border-slate-700/80 shadow-2xl overflow-hidden">
+          
+          <!-- Mockup Window Header -->
+          <div class="bg-slate-900/90 px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+              <span class="text-xs font-mono text-slate-400 ml-2">cyberlens-soc.internal/live-dashboard</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-mono text-emerald-400 flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> FEED SYNCED
+              </span>
+              <button onclick="openAuthModal('signin')" class="text-xs font-mono px-2 py-1 rounded bg-slate-800 text-slate-300 hover:text-white border border-slate-700">
+                Full Screen
+              </button>
+            </div>
+          </div>
+
+          <!-- Dashboard Stats Grid -->
+          <div class="p-6 grid grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-950/40 border-b border-slate-800/80">
+            
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Active Threats Quarantined</div>
+              <div class="text-2xl font-bold font-mono text-rose-400 mt-1">1,429</div>
+              <div class="text-[10px] text-emerald-400 mt-1 flex items-center gap-1">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> +12% vs last 24h
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Total Artifacts Analyzed</div>
+              <div class="text-2xl font-bold font-mono text-white mt-1">8,920</div>
+              <div class="text-[10px] text-slate-400 mt-1">Across 42 Workspaces</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Avg Deconstruction Time</div>
+              <div class="text-2xl font-bold font-mono text-cyan-400 mt-1">1.18s</div>
+              <div class="text-[10px] text-cyan-400 mt-1">Sub-second P95 SLA</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Mitigation Precision Rate</div>
+              <div class="text-2xl font-bold font-mono text-emerald-400 mt-1">99.8%</div>
+              <div class="text-[10px] text-emerald-400 mt-1">Zero False Breaches</div>
+            </div>
+
+          </div>
+
+          <!-- Live Feed List Table -->
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-cyan-400"></i>
+                Recent Live Investigations
+              </h4>
+              <button onclick="showToast('Refreshed latest threat intelligence feed')" class="text-xs text-cyan-400 hover:text-cyan-300 font-mono flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Feed
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              
+              <!-- Item 1: High Risk -->
+              <div class="p-3.5 rounded-xl bg-slate-950/70 border border-rose-900/30 flex flex-wrap items-center justify-between gap-3 hover:border-rose-700/50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                  <div>
+                    <div class="text-xs font-mono font-bold text-white">update-auth-security.io</div>
+                    <div class="text-[11px] text-slate-400">Vector: Credential Harvester • Source: Slack Webhook</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="text-xs font-mono px-2.5 py-1 rounded bg-rose-950 text-rose-300 border border-rose-800 font-bold">🔴 High (94%)</span>
+                  <button onclick="inspectFeedItem('update-auth-security.io', '94% High Risk')" class="text-xs font-mono text-cyan-400 hover:underline">Inspect</button>
+                </div>
+              </div>
+
+              <!-- Item 2: Suspicious -->
+              <div class="p-3.5 rounded-xl bg-slate-950/70 border border-amber-900/30 flex flex-wrap items-center justify-between gap-3 hover:border-amber-700/50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                  <div>
+                    <div class="text-xs font-mono font-bold text-white">document-sign-request.pdf</div>
+                    <div class="text-[11px] text-slate-400">Vector: Embedded Javascript Object • Source: Email Attachment</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="text-xs font-mono px-2.5 py-1 rounded bg-amber-950 text-amber-300 border border-amber-800 font-bold">🟡 Suspicious (67%)</span>
+                  <button onclick="inspectFeedItem('document-sign-request.pdf', '67% Suspicious')" class="text-xs font-mono text-cyan-400 hover:underline">Inspect</button>
+                </div>
+              </div>
+
+              <!-- Item 3: Safe -->
+              <div class="p-3.5 rounded-xl bg-slate-950/70 border border-emerald-900/30 flex flex-wrap items-center justify-between gap-3 hover:border-emerald-700/50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  <div>
+                    <div class="text-xs font-mono font-bold text-white">github.com/google/security-keys</div>
+                    <div class="text-[11px] text-slate-400">Vector: Verified OSS Repository • Source: Chrome Extension</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="text-xs font-mono px-2.5 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-bold">🟢 Safe (3%)</span>
+                  <button onclick="inspectFeedItem('github.com/google/security-keys', '3% Safe')" class="text-xs font-mono text-cyan-400 hover:underline">Inspect</button>
+                </div>
+              </div>
+
+              <!-- Item 4: High Risk -->
+              <div class="p-3.5 rounded-xl bg-slate-950/70 border border-rose-900/30 flex flex-wrap items-center justify-between gap-3 hover:border-rose-700/50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                  <div>
+                    <div class="text-xs font-mono font-bold text-white">payroll-verification-portal.net</div>
+                    <div class="text-[11px] text-slate-400">Vector: University Spoofing Pretext • Source: HR Channel</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="text-xs font-mono px-2.5 py-1 rounded bg-rose-950 text-rose-300 border border-rose-800 font-bold">🔴 High (98%)</span>
+                  <button onclick="inspectFeedItem('payroll-verification-portal.net', '98% High Risk')" class="text-xs font-mono text-cyan-400 hover:underline">Inspect</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- 8. FOOTER & FINAL CTA -->
+    <!-- ========================================================================= -->
+    <section class="py-20 relative cyber-grid border-t border-slate-800">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+        
+        <div class="w-16 h-16 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center mx-auto mb-6 shadow-xl shadow-cyan-500/10">
+          <i data-lucide="shield-check" class="w-8 h-8 text-cyan-400"></i>
+        </div>
+
+        <h2 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+          Something looks suspicious? <br />
+          <span class="gradient-text">Don't click. Ask CyberLens.</span>
+        </h2>
+        
+        <p class="text-slate-400 max-w-xl mx-auto mb-8 text-sm sm:text-base">
+          Get autonomous AI protection for your personal inbox or equip your entire security team with instant threat explainability.
+        </p>
+
+        <div class="flex flex-wrap items-center justify-center gap-4">
+          <a href="#scanner" class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/25 transition-all flex items-center gap-2">
+            <i data-lucide="scan" class="w-4 h-4"></i> Scan Something Now
+          </a>
+          <button onclick="openAuthModal('signin')" class="px-7 py-3.5 rounded-xl glass-panel text-white hover:bg-slate-800/80 font-semibold text-sm transition-all border border-slate-700">
+            Sign In
+          </button>
+          <button onclick="openAuthModal('signup')" class="px-7 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-400 font-semibold text-sm border border-cyan-500/40 transition-all">
+            Create Free Account
+          </button>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="bg-[#05080f] border-t border-slate-900 py-10 text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield" class="w-4 h-4 text-cyan-400"></i>
+        <span>© 2026 CyberLens Inc. All rights reserved. Next-Gen Autonomous Security.</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="#" class="hover:text-cyan-400 transition-colors">Privacy Protocol</a>
+        <a href="#" class="hover:text-cyan-400 transition-colors">Security Disclosures</a>
+        <a href="#" class="hover:text-cyan-400 transition-colors">Threat Feed API</a>
+        <a href="#" class="hover:text-cyan-400 transition-colors">SOC 2 Type II</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- AUTH MODAL (SIGN IN / SIGN UP) -->
+  <!-- ========================================================================= -->
+  <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+    <div class="glass-panel-glow w-full max-w-md mx-4 rounded-2xl p-6 sm:p-8 border border-cyan-500/40 shadow-2xl relative">
+      
+      <!-- Close button -->
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Modal Tabs -->
+      <div class="flex items-center justify-center gap-4 mb-6 border-b border-slate-800 pb-3">
+        <button id="modal-tab-signin" onclick="switchAuthTab('signin')" class="text-sm font-bold text-cyan-400 pb-1 border-b-2 border-cyan-400 transition-all">
+          Sign In
+        </button>
+        <button id="modal-tab-signup" onclick="switchAuthTab('signup')" class="text-sm font-medium text-slate-400 hover:text-slate-200 pb-1 transition-all">
+          Create Account
+        </button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="signin-form" onsubmit="handleAuthSubmit(event, 'Signed In successfully!')" class="space-y-4">
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1.5">Work Email / Username</label>
+          <input 
+            type="email" 
+            required 
+            placeholder="analyst@enterprise.com" 
+            class="w-full px-3.5 py-2.5 bg-slate-950 rounded-xl border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-cyan-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1.5">Password / Security Key</label>
+          <input 
+            type="password" 
+            required 
+            placeholder="••••••••••••" 
+            class="w-full px-3.5 py-2.5 bg-slate-950 rounded-xl border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-cyan-500"
+          />
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition-all">
+          Authenticate SOC Session
+        </button>
+      </form>
+
+      <!-- Sign Up Form (Hidden initially) -->
+      <form id="signup-form" onsubmit="handleAuthSubmit(event, 'Free Account Created! Welcome to CyberLens.')" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1.5">Full Name</label>
+          <input 
+            type="text" 
+            required 
+            placeholder="Security Researcher" 
+            class="w-full px-3.5 py-2.5 bg-slate-950 rounded-xl border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-cyan-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1.5">Work Email</label>
+          <input 
+            type="email" 
+            required 
+            placeholder="you@company.com" 
+            class="w-full px-3.5 py-2.5 bg-slate-950 rounded-xl border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-cyan-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-mono text-slate-400 mb-1.5">Create Secure Passphrase</label>
+          <input 
+            type="password" 
+            required 
+            placeholder="Minimum 12 characters" 
+            class="w-full px-3.5 py-2.5 bg-slate-950 rounded-xl border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-cyan-500"
+          />
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition-all">
+          Register Autonomous Workspace
+        </button>
+      </form>
+
+      <!-- SSO Alternative -->
+      <div class="mt-6 pt-4 border-t border-slate-800 text-center">
+        <button onclick="handleAuthSubmit(event, 'Logged in via Okta Enterprise SSO')" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl text-xs font-medium border border-slate-700 flex items-center justify-center gap-2 transition-colors">
+          <i data-lucide="shield" class="w-4 h-4 text-cyan-400"></i> Single Sign-On with Okta / Google
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- EMBEDDED VANILLA JAVASCRIPT LOGIC -->
+  <!-- ========================================================================= -->
+  <script>
+    // Initialize Lucide Icons
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+
+    // 1. Scan Mode Switching (URL / Email / File)
+    function setScanMode(mode) {
+      const urlContainer = document.getElementById('url-input-container');
+      const emailContainer = document.getElementById('email-input-container');
+      const fileContainer = document.getElementById('file-input-container');
+
+      const btnUrl = document.getElementById('mode-url');
+      const btnEmail = document.getElementById('mode-email');
+      const btnFile = document.getElementById('mode-file');
+
+      // Reset tabs
+      [btnUrl, btnEmail, btnFile].forEach(btn => {
+        btn.className = 'px-3.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-all flex items-center gap-1.5';
+      });
+
+      urlContainer.classList.add('hidden');
+      emailContainer.classList.add('hidden');
+      fileContainer.classList.add('hidden');
+
+      if (mode === 'url') {
+        urlContainer.classList.remove('hidden');
+        btnUrl.className = 'px-3.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1.5';
+      } else if (mode === 'email') {
+        emailContainer.classList.remove('hidden');
+        btnEmail.className = 'px-3.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1.5';
+      } else if (mode === 'file') {
+        fileContainer.classList.remove('hidden');
+        btnFile.className = 'px-3.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1.5';
+      }
+    }
+
+    // 2. Preset loader
+    function loadPreset(type) {
+      setScanMode('url');
+      const input = document.getElementById('target-input');
+      if (type === 'phish') {
+        input.value = 'https://secure-verify-account-update.com';
+        showToast('Loaded Phishing Preset');
+      } else if (type === 'intern') {
+        input.value = 'https://verify-intern-portal.net/auth-deposit';
+        showToast('Loaded Fake Job Offer Preset');
+      } else if (type === 'safe') {
+        input.value = 'https://github.com/google/security-keys';
+        showToast('Loaded Verified Repository Preset');
+      }
+    }
+
+    function triggerFileUpload() {
+      showToast('Uploaded: vendor_invoice_082026.pdf (Static Analyzer Ready)');
+      runInvestigation();
+    }
+
+    // 3. Live Functional Scanner Execution Animation
+    function runInvestigation() {
+      const inputVal = document.getElementById('target-input').value || 'https://secure-verify-account-update.com';
+      const progressBox = document.getElementById('scan-progress-box');
+      const resultCard = document.getElementById('scan-result-card');
+      const bar = document.getElementById('scan-bar');
+      const percentageText = document.getElementById('scan-percentage');
+      const stepText = document.getElementById('scan-step-text');
+      const logBox = document.getElementById('scan-logs');
+      const title = document.getElementById('result-target-title');
+
+      title.innerText = inputVal;
+
+      resultCard.classList.add('opacity-40');
+      progressBox.classList.remove('hidden');
+      logBox.innerHTML = '';
+
+      let progress = 0;
+      const logs = [
+        { pct: 15, msg: 'Spawning ephemeral sandbox container (Chromium v124)...', step: 'Deobfuscating client scripts...' },
+        { pct: 35, msg: 'URL Agent: Tracing DNS, TLS Handshake, and BGP routing...', step: 'Inspecting ASN history...' },
+        { pct: 60, msg: 'File/DOM Agent: Capturing hidden DOM redirect mutation tree...', step: 'Quarantining harvest webhooks...' },
+        { pct: 85, msg: 'NLP Agent: High urgency pattern detected ("2hr termination deadline")...', step: 'Synthesizing threat consensus...' },
+        { pct: 100, msg: 'Consensus Achieved: High Risk Malicious Phish (Confidence 91%).', step: 'Scan Complete.' }
+      ];
+
+      let logIndex = 0;
+      const interval = setInterval(() => {
+        if (logIndex < logs.length) {
+          const item = logs[logIndex];
+          progress = item.pct;
+          bar.style.width = progress + '%';
+          percentageText.innerText = progress + '%';
+          stepText.innerText = item.step;
+
+          const logElem = document.createElement('div');
+          logElem.className = progress === 100 ? 'text-rose-400 font-bold' : 'text-slate-300';
+          logElem.innerText = `[+0.${(logIndex * 2 + 1)}s] ${item.msg}`;
+          logBox.appendChild(logElem);
+          logBox.scrollTop = logBox.scrollHeight;
+
+          logIndex++;
+        } else {
+          clearInterval(interval);
+          setTimeout(() => {
+            progressBox.classList.add('hidden');
+            resultCard.classList.remove('opacity-40');
+            showToast('Deconstruction Complete: 91% High Risk Verdict');
+          }, 400);
+        }
+      }, 350);
+    }
+
+    // 4. AttackPath Explorer Node Interaction
+    const attackNodeData = {
+      1: {
+        stage: 'Stage 1: Fake Recruiter Persona',
+        mitre: 'MITRE ATT&CK: T1566.002',
+        adversary: 'The adversary generates an AI lookalike profile posing as a Senior Talent Acquisition Partner at a top enterprise. They reference genuine requisition numbers to disarm victim skepticism.',
+        raw: '> Raw Header: X-Originating-IP: [194.26.29.11] (Residential Proxy)\n> Display-Name: "Sarah Jenkins <s.jenkins@meta-careers-portal.cc>"',
+        defenseTitle: 'Identity & Domain Origin Dissection',
+        defenseRole: 'URL & NLP Agent',
+        defenseDesc: 'CyberLens cross-references the sender\'s cryptographic DKIM signature against authoritative enterprise records, identifying a spoofed TLD registered 18 hours ago.',
+        actionEv: '✓ Blocked at Ingress • Warning banner injected into mail client\n✓ Threat Signature propagated across cluster in 420ms'
+      },
+      2: {
+        stage: 'Stage 2: Trust Building via Legitimate Assets',
+        mitre: 'MITRE ATT&CK: T1598.003',
+        adversary: 'Adversary sends benign PDF interview guides and LinkedIn links to build rapport and prevent early IT security triage flags.',
+        raw: '> Content-Scan: 2 benign attachments, clean VirusTotal score\n> Target Trust Score: elevated by conversational latency',
+        defenseTitle: 'Conversational Pretext Detection',
+        defenseRole: 'Language & Intent Agent',
+        defenseDesc: 'CyberLens NLP Agent flags abnormal persona shift from external unsolicited domain requesting personal data.',
+        actionEv: '✓ Flagged for anomalous relationship graph\n✓ Automatic sandboxing of all subsequent interaction payloads'
+      },
+      3: {
+        stage: 'Stage 3: Artificial Urgency Insertion',
+        mitre: 'MITRE ATT&CK: T1204.001',
+        adversary: 'Injects psychological pressure: "Sign offer deposit within 24 hours or candidate slot will be forfeited".',
+        raw: '> Sentiment Analysis: Coercive urgency factor 9.6/10\n> Keywords: "Forfeited", "Immediate Re-verification"',
+        defenseTitle: 'Psychological Coercion Vectoring',
+        defenseRole: 'NLP & Intent Agent',
+        defenseDesc: 'Highlights manipulative urgency triggers to user with inline risk tooltips before any hyperlink interaction.',
+        actionEv: '✓ User alert: "High-probability social engineering pressure detected"\n✓ One-click SOC escalation button primed'
+      },
+      4: {
+        stage: 'Stage 4: Reverse Proxy Phishing Link',
+        mitre: 'MITRE ATT&CK: T1556.007',
+        adversary: 'Directs user to an evilginx2 reverse-proxy portal that mirrors the exact company SSO login page with active session token relay.',
+        raw: '> URL: https://sso-portal.meta-careers-portal.cc/oauth/v2\n> SSL: Let\'s Encrypt (Automated cert)',
+        defenseTitle: 'Headless DOM & Cookie Interception',
+        defenseRole: 'URL Agent & Sandbox Engine',
+        defenseDesc: 'CyberLens headless browser traces real-time WebSocket connections and isolates MITM proxy credentials.',
+        actionEv: '✓ Reverse-proxy signature matched\n✓ Domain immediately added to global firewall blocklist'
+      },
+      5: {
+        stage: 'Stage 5: Credential & 2FA Exfiltration',
+        mitre: 'MITRE ATT&CK: T1539',
+        adversary: 'Attacker captures username, password, and active session cookies in real-time, bypassing SMS and Authenticator app 2FA.',
+        raw: '> Post Payload: POST /auth/callback\n> Exfiltrating: session_id, remember_me_token, user_hash',
+        defenseTitle: 'Zero-Trust Session Invalidation',
+        defenseRole: 'Confidence-Gated Mitigation',
+        defenseDesc: 'Forces instantaneous session revocation and invalidates authorization tokens before adversary can replay them.',
+        actionEv: '✓ Tokens neutralized at IdP layer\n✓ Automated password reset and incident ticket created'
+      }
+    };
+
+    function selectAttackNode(nodeId) {
+      // Update Button Styles
+      document.querySelectorAll('.attack-node-btn').forEach((btn, idx) => {
+        if (idx + 1 === nodeId) {
+          btn.className = 'attack-node-btn p-4 rounded-xl text-left bg-cyan-500/10 border-2 border-cyan-400 text-white transition-all shadow-lg shadow-cyan-500/20 scale-[1.02]';
+        } else {
+          btn.className = 'attack-node-btn p-4 rounded-xl text-left bg-slate-900/80 border border-slate-800 hover:border-slate-600 text-slate-300 transition-all hover:scale-[1.02]';
+        }
+      });
+
+      const data = attackNodeData[nodeId];
+      if (!data) return;
+
+      document.getElementById('node-phase-title').innerText = data.stage;
+      document.getElementById('node-mitre-id').innerText = data.mitre;
+      document.getElementById('node-adversary-desc').innerText = data.adversary;
+      document.getElementById('node-raw-evidence').innerHTML = data.raw.replace(/\n/g, '<br/>');
+
+      document.getElementById('node-defense-title').innerText = data.defenseTitle;
+      document.getElementById('node-defense-desc').innerText = data.defenseDesc;
+      document.getElementById('node-action-evidence').innerHTML = data.actionEv.replace(/\n/g, '<br/>');
+
+      showToast(`Selected Attack Stage ${nodeId}`);
+    }
+
+    function highlightAttackPath() {
+      selectAttackNode(4);
+    }
+
+    // 5. Agent Swarm Inspector
+    const agentData = {
+      url: {
+        name: 'URL & Network Autonomous Agent',
+        subtitle: 'Real-time headless sandbox & DOM trajectory analysis',
+        desc: 'Spawns ephemeral containerized chromium sessions to trace full redirect chains, detect JavaScript cloaking techniques, analyze SSL certificate chains, and identify zero-day credential harvesters disguised by Cloudflare Turnstile captchas.',
+        latency: 'LATENCY: 128ms',
+        log: `<p class="text-slate-500">// Executing Autonomous URL Sub-routine</p>
+              <p>&gt; Target: secure-verify-account-update.com</p>
+              <p>&gt; Initial IP: 104.21.49.201 (Cloudflare Edge)</p>
+              <p>&gt; Following JS payload redirect...</p>
+              <p class="text-rose-400">&gt; Final Destination: http://185.220.101.5/auth/login.php</p>
+              <p class="text-emerald-400">&gt; Verdict: High Risk Exfiltration Trap</p>`,
+        caps: [
+          'Homoglyph & Punycode Resolver',
+          'Multi-Hop Redirect Tracer',
+          'ASN & BGP Reputation Scoring',
+          'DOM Mutation Quarantine'
+        ]
+      },
+      file: {
+        name: 'File & Binary Static Disassembly Agent',
+        subtitle: 'Static bytecode, entropy mapping, & macro sandbox',
+        desc: 'Deconstructs PDF streams, Office macros, and Mach-O/ELF/PE binaries to identify shellcode injection, heap spray artifacts, and suspicious API call patterns without executing malicious payloads on host.',
+        latency: 'LATENCY: 340ms',
+        log: `<p class="text-slate-500">// Executing Binary Static Disassembler</p>
+              <p>&gt; File: document_invoice.pdf (Entropy: 7.84)</p>
+              <p>&gt; Parsing XRef tables and object streams...</p>
+              <p class="text-rose-400">&gt; Detected: /JavaScript object executing eval()</p>
+              <p class="text-emerald-400">&gt; Memory exploit blocked in virtual sandbox</p>`,
+        caps: [
+          'Shannon Entropy Analysis',
+          'PDF / DOCX Stream Extraction',
+          'Suspicious PE Import Mapper',
+          'YARA Zero-Day Heuristics'
+        ]
+      },
+      nlp: {
+        name: 'Language & Social Engineering Agent',
+        subtitle: 'Semantic urgency classification & impersonation reasoning',
+        desc: 'Evaluates linguistic authority bias, psychological urgency, mismatched communicative context, and organization relationship graphs to flag spearphishing lures that contain zero malicious URLs.',
+        latency: 'LATENCY: 95ms',
+        log: `<p class="text-slate-500">// Executing NLP Sentiment & Intent Graph</p>
+              <p>&gt; Sender claims: University Payroll Department</p>
+              <p>&gt; Language Tone: High coercion, time constraint</p>
+              <p class="text-rose-400">&gt; Context Disconnect: Financial re-auth via external form</p>
+              <p class="text-emerald-400">&gt; Pretext Confidence: 97.4% Phish Intent</p>`,
+        caps: [
+          'Psychological Urgency Scoring',
+          'Executive Impersonation Matcher',
+          'Contextual Relationship Modeling',
+          'Multilingual Threat Parsing'
+        ]
+      }
+    };
+
+    function selectAgent(type) {
+      document.querySelectorAll('.agent-tab-btn').forEach(btn => {
+        btn.className = 'agent-tab-btn px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200 transition-all flex items-center gap-1.5';
+      });
+
+      const activeBtn = document.getElementById(`agent-tab-${type}`);
+      if (activeBtn) {
+        activeBtn.className = 'agent-tab-btn px-4 py-2 rounded-xl text-xs font-mono font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1.5';
+      }
+
+      const d = agentData[type];
+      if (!d) return;
+
+      document.getElementById('agent-name').innerText = d.name;
+      document.getElementById('agent-subtitle').innerText = d.subtitle;
+      document.getElementById('agent-desc').innerText = d.desc;
+      document.getElementById('agent-latency').innerText = d.latency;
+      document.getElementById('agent-raw-log').innerHTML = d.log;
+
+      const capsBox = document.getElementById('agent-capabilities');
+      capsBox.innerHTML = '';
+      d.caps.forEach(cap => {
+        const div = document.createElement('div');
+        div.className = 'p-2.5 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center gap-2 text-cyan-300';
+        div.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-cyan-400"></i> ${cap}`;
+        capsBox.appendChild(div);
+      });
+
+      lucide.createIcons();
+    }
+
+    // 6. SOC Feed Item Inspector
+    function inspectFeedItem(target, status) {
+      document.getElementById('target-input').value = target;
+      window.scrollTo({ top: document.getElementById('scanner').offsetTop - 50, behavior: 'smooth' });
+      runInvestigation();
+      showToast(`Investigating Feed Item: ${target}`);
+    }
+
+    // 7. Auth Modal Management
+    function openAuthModal(tab) {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      switchAuthTab(tab);
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+    }
+
+    function switchAuthTab(tab) {
+      const tabSignin = document.getElementById('modal-tab-signin');
+      const tabSignup = document.getElementById('modal-tab-signup');
+      const formSignin = document.getElementById('signin-form');
+      const formSignup = document.getElementById('signup-form');
+
+      if (tab === 'signin') {
+        tabSignin.className = 'text-sm font-bold text-cyan-400 pb-1 border-b-2 border-cyan-400 transition-all';
+        tabSignup.className = 'text-sm font-medium text-slate-400 hover:text-slate-200 pb-1 transition-all';
+        formSignin.classList.remove('hidden');
+        formSignup.classList.add('hidden');
+      } else {
+        tabSignup.className = 'text-sm font-bold text-cyan-400 pb-1 border-b-2 border-cyan-400 transition-all';
+        tabSignin.className = 'text-sm font-medium text-slate-400 hover:text-slate-200 pb-1 transition-all';
+        formSignup.classList.remove('hidden');
+        formSignin.classList.add('hidden');
+      }
+    }
+
+    function handleAuthSubmit(e, message) {
+      e.preventDefault();
+      closeAuthModal();
+      showToast(message);
+    }
+
+    // 8. Notification Toast Helper
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.innerText = msg;
+      
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
